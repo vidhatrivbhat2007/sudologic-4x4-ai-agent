@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { Menu, Sparkles, Cpu } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Menu } from 'lucide-react';
 import Sidebar, { NAV_ITEMS } from './components/Sidebar.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import PlaySudokuPage from './pages/PlaySudokuPage.jsx';
@@ -38,42 +38,23 @@ export default function App() {
   });
   const [countedCurrentSolve, setCountedCurrentSolve] = useState(false);
 
-  const [agentStatus, setAgentStatus] = useState('Idle');
-  const [isThinking, setIsThinking] = useState(false);
   const [lastSolverResult, setLastSolverResult] = useState(() =>
     solveSudokuWithDPLL(PREDEFINED_PUZZLES[0].grid)
   );
-  const [visibleLogs, setVisibleLogs] = useState(() =>
-    solveSudokuWithDPLL(PREDEFINED_PUZZLES[0].grid).logs
-  );
-
   const [hintInfo, setHintInfo] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [aiSolvedCells, setAiSolvedCells] = useState(() => new Set());
 
-  const timersRef = useRef([]);
-
-  const clearScheduledTimers = useCallback(() => {
-    timersRef.current.forEach((id) => clearTimeout(id));
-    timersRef.current = [];
-  }, []);
-
-  useEffect(() => {
-    return () => clearScheduledTimers();
-  }, [clearScheduledTimers]);
-
   const validation = useMemo(() => validateBoard(grid), [grid]);
 
-  // Persist solved counter
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_SOLVED, String(totalSolved));
     } catch {
-      // Ignore storage errors in restricted environments
+      // Ignore storage errors
     }
   }, [totalSolved]);
 
-  // Increment totalSolved once whenever a puzzle becomes validly solved
   useEffect(() => {
     if (validation.isSolved && !countedCurrentSolve) {
       setTotalSolved((prev) => prev + 1);
@@ -89,43 +70,35 @@ export default function App() {
     return 'Empty';
   }, [lastSolverResult, validation]);
 
-  const loadPuzzleObject = useCallback(
-    (nextPuzzle) => {
-      clearScheduledTimers();
-      setIsThinking(false);
-      setAgentStatus('Idle');
-      setPuzzle(nextPuzzle);
-      setDifficulty(nextPuzzle.difficulty);
-      setInitialGrid(cloneGrid(nextPuzzle.grid));
-      setGrid(cloneGrid(nextPuzzle.grid));
-      setCountedCurrentSolve(false);
-      setHintInfo(null);
-      setFeedback(null);
-      setAiSolvedCells(new Set());
-      const freshResult = solveSudokuWithDPLL(nextPuzzle.grid);
-      setLastSolverResult(freshResult);
-      setVisibleLogs(freshResult.logs);
-    },
-    [clearScheduledTimers]
-  );
+  const agentStatus = useMemo(() => {
+    if (!lastSolverResult) return 'Idle';
+    return lastSolverResult.satisfiable ? 'Ready' : 'Conflict';
+  }, [lastSolverResult]);
+
+  const loadPuzzleObject = (nextPuzzle) => {
+    setPuzzle(nextPuzzle);
+    setDifficulty(nextPuzzle.difficulty);
+    setInitialGrid(cloneGrid(nextPuzzle.grid));
+    setGrid(cloneGrid(nextPuzzle.grid));
+    setCountedCurrentSolve(false);
+    setHintInfo(null);
+    setFeedback(null);
+    setAiSolvedCells(new Set());
+    setLastSolverResult(solveSudokuWithDPLL(nextPuzzle.grid));
+  };
 
   const handleSelectDifficulty = (level) => {
     setDifficulty(level);
     const match = PREDEFINED_PUZZLES.find((p) => p.difficulty === level);
-    if (match) {
-      loadPuzzleObject(match);
-    } else {
-      loadPuzzleObject(generateRandomPuzzle(level));
-    }
+    loadPuzzleObject(match || generateRandomPuzzle(level));
   };
 
   const handleNewRandomPuzzle = (level = difficulty) => {
-    const generated = generateRandomPuzzle(level);
-    loadPuzzleObject(generated);
+    loadPuzzleObject(generateRandomPuzzle(level));
     setFeedback({
       type: 'info',
-      title: `Generated New ${level} Puzzle`,
-      message: 'Verified satisfiable by the propositional SAT solver.',
+      title: `New ${level} Puzzle`,
+      message: 'Generated a valid 4×4 puzzle verified by the SAT solver.',
     });
   };
 
@@ -155,9 +128,6 @@ export default function App() {
   };
 
   const handleClearBoard = () => {
-    clearScheduledTimers();
-    setIsThinking(false);
-    setAgentStatus('Idle');
     setGrid(cloneGrid(initialGrid));
     setHintInfo(null);
     setAiSolvedCells(new Set());
@@ -165,7 +135,7 @@ export default function App() {
     setFeedback({
       type: 'info',
       title: 'Board Cleared',
-      message: 'All user-entered cells were reset while preserving locked clues.',
+      message: 'Your entries were cleared while keeping initial clues.',
     });
   };
 
@@ -175,23 +145,22 @@ export default function App() {
       setFeedback({
         type: 'error',
         title: 'Conflicts Detected',
-        message: validation.errors[0] || 'Check highlighted red cells.',
+        message: validation.errors[0] || 'Check the highlighted red cells.',
       });
       return;
     }
     if (!validation.isComplete) {
       setFeedback({
         type: 'info',
-        title: 'Valid Progress So Far',
-        message: `${validation.filledCount}/16 cells filled with zero rule violations. Keep going!`,
+        title: 'Valid So Far',
+        message: `${validation.filledCount}/16 cells filled with no rule conflicts.`,
       });
       return;
     }
     setFeedback({
       type: 'success',
-      title: 'Solution Verified!',
-      message:
-        'All rows, columns, and 2×2 subgrids contain digits 1–4 exactly once.',
+      title: 'Correct Solution!',
+      message: 'All rows, columns, and 2×2 boxes contain 1–4 exactly once.',
     });
   };
 
@@ -213,90 +182,60 @@ export default function App() {
     });
     setHintInfo(hint);
     setLastSolverResult(hint.solverResult);
-    setVisibleLogs(hint.solverResult.logs);
     setFeedback({
       type: 'info',
       title: hint.replacedMistake
-        ? `Corrected Cell (${hint.r + 1},${hint.c + 1}) → ${hint.digit}`
-        : `Hint Placed at (${hint.r + 1},${hint.c + 1}) → ${hint.digit}`,
+        ? `Fixed Cell (${hint.r + 1},${hint.c + 1}) → ${hint.digit}`
+        : `Hint: (${hint.r + 1},${hint.c + 1}) = ${hint.digit}`,
       message: hint.explanation,
     });
   };
 
-  const runSolverAnimated = useCallback(
-    (targetGrid, { fallbackToInitial = false } = {}) => {
-      clearScheduledTimers();
-      setIsThinking(true);
-      setAgentStatus('Active');
-      setHintInfo(null);
-      setVisibleLogs([]);
+  const runSolver = (targetGrid, { fallbackToInitial = false } = {}) => {
+    setHintInfo(null);
+    let result = solveSudokuWithDPLL(targetGrid);
+    let usedFallback = false;
 
-      // Execute genuine DPLL SAT solver
-      let result = solveSudokuWithDPLL(targetGrid);
-      let usedFallback = false;
+    if (!result.satisfiable && fallbackToInitial) {
+      const initialRes = solveSudokuWithDPLL(initialGrid);
+      if (initialRes.satisfiable) {
+        result = initialRes;
+        usedFallback = true;
+      }
+    }
 
-      if (!result.satisfiable && fallbackToInitial) {
-        const initialRes = solveSudokuWithDPLL(initialGrid);
-        if (initialRes.satisfiable) {
-          result = initialRes;
-          usedFallback = true;
+    setLastSolverResult(result);
+
+    if (result.satisfiable && result.solutionGrid) {
+      const solvedKeys = new Set();
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          if (initialGrid[r][c] === 0) {
+            solvedKeys.add(`${r},${c}`);
+          }
         }
       }
-
-      setLastSolverResult(result);
-
-      // Stream the real generated log entries progressively so thinking indicator is visible
-      const logs = result.logs || [];
-      logs.forEach((entry, idx) => {
-        const tid = setTimeout(() => {
-          setVisibleLogs((prev) => [...prev, entry]);
-        }, 45 * (idx + 1));
-        timersRef.current.push(tid);
+      setAiSolvedCells(solvedKeys);
+      setGrid(cloneGrid(result.solutionGrid));
+      setFeedback({
+        type: 'success',
+        title: 'Solved with DPLL SAT',
+        message: usedFallback
+          ? `Reset conflicting entries and solved from clues in ${result.metrics.elapsedMs} ms.`
+          : `Solved in ${result.metrics.elapsedMs} ms (${result.metrics.deductions} deductions, ${result.metrics.backtracks} backtracks).`,
       });
-
-      const doneDelay = Math.max(360, 45 * (logs.length + 1));
-      const finishId = setTimeout(() => {
-        setIsThinking(false);
-        setAgentStatus('Idle');
-
-        if (result.satisfiable && result.solutionGrid) {
-          const solvedKeys = new Set();
-          for (let r = 0; r < 4; r++) {
-            for (let c = 0; c < 4; c++) {
-              if (initialGrid[r][c] === 0) {
-                solvedKeys.add(`${r},${c}`);
-              }
-            }
-          }
-          setAiSolvedCells(solvedKeys);
-          setGrid(cloneGrid(result.solutionGrid));
-          setFeedback({
-            type: 'success',
-            title: 'AI Agent Solved Puzzle!',
-            message: usedFallback
-              ? `Cleared conflicting user entries and solved from initial clues in ${result.metrics.elapsedMs} ms (${result.metrics.deductions} deductions).`
-              : `Solved via DPLL SAT in ${result.metrics.elapsedMs} ms with ${result.metrics.deductions} unit propagation deductions and ${result.metrics.backtracks} backtracks.`,
-          });
-        } else {
-          setFeedback({
-            type: 'error',
-            title: 'Unsatisfiable Puzzle',
-            message:
-              result.error ||
-              'No valid assignment satisfies all propositional logic clauses.',
-          });
-        }
-      }, doneDelay);
-
-      timersRef.current.push(finishId);
-    },
-    [clearScheduledTimers, initialGrid]
-  );
+    } else {
+      setFeedback({
+        type: 'error',
+        title: 'Unsatisfiable Puzzle',
+        message:
+          result.error ||
+          'No valid assignment satisfies all Sudoku constraints.',
+      });
+    }
+  };
 
   const handleLoadUnsolvableDemo = (badGrid) => {
-    clearScheduledTimers();
-    setIsThinking(false);
-    setAgentStatus('Idle');
     setPuzzle({
       id: 'unsolvable-demo',
       name: 'Contradiction Test Grid',
@@ -308,7 +247,7 @@ export default function App() {
     setCountedCurrentSolve(false);
     setHintInfo(null);
     setAiSolvedCells(new Set());
-    runSolverAnimated(badGrid, { fallbackToInitial: false });
+    runSolver(badGrid, { fallbackToInitial: false });
   };
 
   const activeNavLabel =
@@ -326,9 +265,9 @@ export default function App() {
       />
 
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#101426]/85 backdrop-blur-md px-4 sm:px-6 lg:px-8 py-3.5">
-          <div className="flex items-center justify-between gap-4 max-w-7xl mx-auto">
+        {/* Clean Header */}
+        <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#101426]/95 px-4 sm:px-6 lg:px-8 py-3.5">
+          <div className="flex items-center justify-between gap-4 max-w-6xl mx-auto">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -338,47 +277,16 @@ export default function App() {
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  SudoLogic Workspace
-                </p>
-                <h1 className="text-base sm:text-lg font-bold text-white">
-                  {activeNavLabel}
-                </h1>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <div className="hidden sm:flex items-center gap-2 rounded-xl bg-[#191E35] border border-slate-700/80 px-3 py-1.5 text-xs">
-                <Cpu className="h-3.5 w-3.5 text-[#8B5CF6]" />
-                <span className="text-slate-400">AI Agent:</span>
-                <span
-                  className={`font-semibold ${
-                    agentStatus === 'Active'
-                      ? 'text-[#22D3EE]'
-                      : 'text-[#10B981]'
-                  }`}
-                >
-                  {agentStatus}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('play')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 px-3 py-1.5 text-xs font-semibold text-[#A78BFA] hover:bg-[#8B5CF6]/30 transition-colors"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#22D3EE]" />
-                <span className="hidden sm:inline">Play Sudoku</span>
-                <span className="sm:hidden">Play</span>
-              </button>
+              <h1 className="text-base sm:text-lg font-bold text-white">
+                {activeNavLabel}
+              </h1>
             </div>
           </div>
         </header>
 
-        {/* Main Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="max-w-7xl mx-auto">
+        {/* Page Content */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6">
+          <div className="max-w-6xl mx-auto">
             {activeTab === 'dashboard' && (
               <DashboardPage
                 puzzle={puzzle}
@@ -388,12 +296,8 @@ export default function App() {
                 totalSolved={totalSolved}
                 puzzleStatus={puzzleStatus}
                 agentStatus={agentStatus}
-                lastSolverResult={lastSolverResult}
                 onStartSolving={() => setActiveTab('play')}
                 onOpenAgent={() => setActiveTab('agent')}
-                onSolveNow={() =>
-                  runSolverAnimated(grid, { fallbackToInitial: true })
-                }
                 onCellChange={(r, c, val) => handleCellChange(r, c, val)}
               />
             )}
@@ -409,7 +313,6 @@ export default function App() {
                 aiSolvedCells={aiSolvedCells}
                 hintInfo={hintInfo}
                 feedback={feedback}
-                isThinking={isThinking}
                 lastSolverResult={lastSolverResult}
                 onSelectDifficulty={handleSelectDifficulty}
                 onSelectPredefined={loadPuzzleObject}
@@ -420,7 +323,7 @@ export default function App() {
                 onResetPuzzle={handleClearBoard}
                 onGetHint={handleGetHint}
                 onSolveWithAI={() =>
-                  runSolverAnimated(grid, { fallbackToInitial: true })
+                  runSolver(grid, { fallbackToInitial: true })
                 }
               />
             )}
@@ -431,11 +334,10 @@ export default function App() {
                 initialGrid={initialGrid}
                 validation={validation}
                 agentStatus={agentStatus}
-                isThinking={isThinking}
                 lastSolverResult={lastSolverResult}
-                visibleLogs={visibleLogs}
+                visibleLogs={lastSolverResult?.logs ?? []}
                 onRunSolverOnGrid={(target) =>
-                  runSolverAnimated(target, { fallbackToInitial: false })
+                  runSolver(target, { fallbackToInitial: false })
                 }
                 onLoadUnsolvableDemo={handleLoadUnsolvableDemo}
                 onResetToActivePuzzle={() =>
@@ -451,10 +353,7 @@ export default function App() {
             {activeTab === 'logic' && <PropositionalLogicPage />}
 
             {activeTab === 'how-it-works' && (
-              <HowItWorksPage
-                onOpenAgent={() => setActiveTab('agent')}
-                lastSolverResult={lastSolverResult}
-              />
+              <HowItWorksPage onOpenAgent={() => setActiveTab('agent')} />
             )}
 
             {activeTab === 'about' && (

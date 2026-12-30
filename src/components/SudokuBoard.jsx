@@ -2,10 +2,8 @@ import React from 'react';
 import { Lock } from 'lucide-react';
 
 /**
- * Interactive 4x4 Sudoku Board Component
- * Supports locked initial clues, editable user cells, conflict highlighting (red),
- * completed/valid highlighting (green), selected cell & peer highlighting, and
- * optional AI hint / AI-solved cell badges.
+ * Interactive 4x4 Sudoku Board.
+ * Handles clue locks, selected cell highlighting, red conflicts, and green valid cells.
  */
 export default function SudokuBoard({
   grid,
@@ -50,20 +48,21 @@ export default function SudokuBoard({
     if (moves[e.key]) {
       e.preventDefault();
       const [dr, dc] = moves[e.key];
-      const nr = (r + dr + 4) % 4;
-      const nc = (c + dc + 4) % 4;
-      onSelectCell?.({ r: nr, c: nc });
+      onSelectCell?.({
+        r: (r + dr + 4) % 4,
+        c: (c + dc + 4) % 4,
+      });
     }
   };
 
   return (
     <div
-      className={`inline-block rounded-2xl bg-[#0B0E1C]/90 border-2 border-[#8B5CF6]/40 shadow-glowPurple ${
+      className={`inline-block rounded-2xl bg-[#11162B] border border-slate-700 ${
         compact ? 'p-2.5' : 'p-3.5 sm:p-4'
       }`}
     >
       <div
-        className="grid grid-cols-4 rounded-xl overflow-hidden border-2 border-slate-600/80 bg-[#101426]"
+        className="grid grid-cols-4 rounded-xl overflow-hidden border-2 border-slate-600 bg-[#101426]"
         role="grid"
         aria-label="4 by 4 Sudoku Board"
       >
@@ -85,7 +84,6 @@ export default function SudokuBoard({
             const isHinted = hintCell && hintCell.r === r && hintCell.c === c;
             const isAiSolved = aiSolvedCells.has(key);
 
-            // 2x2 subgrid thick borders
             const borderRight =
               c === 1
                 ? 'border-r-2 border-r-[#8B5CF6]/70'
@@ -112,7 +110,9 @@ export default function SudokuBoard({
             }
             if (isValidCompleted) {
               cellBg = 'bg-[#10B981]/15';
-              textColor = isClue ? 'text-emerald-200 font-bold' : 'text-[#10B981] font-bold';
+              textColor = isClue
+                ? 'text-emerald-200 font-bold'
+                : 'text-[#10B981] font-bold';
             }
             if (isAiSolved && !isInvalid && !isClue) {
               cellBg = 'bg-[#10B981]/20';
@@ -145,10 +145,10 @@ export default function SudokuBoard({
                 }${isClue ? ', locked clue' : ''}`}
                 onClick={() => onSelectCell?.({ r, c })}
                 onKeyDown={(e) => handleKeyDown(e, r, c)}
-                className={`relative flex items-center justify-center transition-all duration-150 focus:outline-none select-none ${sizeClasses} ${borderRight} ${borderBottom} ${cellBg} ${textColor} ${ringStyle}`}
+                className={`relative flex items-center justify-center transition-colors duration-150 focus:outline-none select-none ${sizeClasses} ${borderRight} ${borderBottom} ${cellBg} ${textColor} ${ringStyle}`}
               >
                 {val !== 0 ? (
-                  <span className="animate-popIn">{val}</span>
+                  <span>{val}</span>
                 ) : (
                   <span className="text-[10px] font-mono text-slate-600">
                     {r + 1},{c + 1}

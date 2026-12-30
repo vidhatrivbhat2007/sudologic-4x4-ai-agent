@@ -1,14 +1,13 @@
 # SudoLogic – 4×4 Sudoku AI Agent Using Propositional Logic
 
-An interactive 4×4 Sudoku AI Agent powered by **Propositional Logic**, **Conjunctive Normal Form (CNF)** encoding, and a local **DPLL SAT Solver** built with React, Vite, Tailwind CSS, and Lucide React.
+A 4×4 Sudoku web app with a local Propositional Logic & DPLL SAT solver built with React, Vite, and Tailwind CSS.
 
 ## Features
 
-- **Propositional SAT Engine**: Encodes all 64 boolean variables `X(r,c,d)` and 448 base CNF clauses (Cell, Row, Column, and 2×2 Subgrid rules) plus unit clue clauses.
-- **DPLL Solver**: Performs iterative unit propagation, consistency/contradiction checks, MRV branching, and backtracking with full execution trace logs.
-- **Interactive 4×4 Sudoku**: Play Easy, Medium, and Hard puzzles, generate random SAT-verified puzzles, get logic-explained hints, validate entries in real time, or let the AI solve the board.
-- **AI Agent Console**: Inspect live variable counts, clause counts, assignments, deductions, backtracking operations, CNF clauses, and test unsolvable grids.
-- **Educational Pages**: Interactive `X(r,c,d)` explorer, propositional logic guide, and visual 7-stage workflow.
+- **Play 4×4 Sudoku**: Play Easy, Medium, and Hard puzzles, generate new random puzzles, check answers, get logic hints, or run the solver.
+- **Propositional Logic SAT Solver**: Maps cells to 64 variables `X(r,c,d)` and 448 base CNF clauses (Cell, Row, Column, 2×2 Subgrid) plus given clues.
+- **DPLL & Execution Log**: Uses unit propagation, consistency checks, and backtracking to find valid solutions or detect contradictions.
+- **Study Pages**: Includes an interactive `X(r,c,d)` variable lookup, Propositional Logic guide, workflow diagram, and project summary.
 
 ## Run Locally
 

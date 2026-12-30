@@ -78,7 +78,7 @@ export function solveSudokuWithDPLL(inputGrid) {
     });
   };
 
-  pushLog('init', 'Initializing Sudoku AI Agent.', 'Preparing propositional SAT engine for 4×4 grid.');
+  pushLog('init', 'Initializing SAT solver.', 'Setting up propositional logic solver for 4×4 board.');
 
   const shapeCheck = validateInputShape(inputGrid);
   if (!shapeCheck.valid) {
@@ -451,7 +451,7 @@ export function solveSudokuWithDPLL(inputGrid) {
 }
 
 /**
- * Generates an intelligent AI hint for the current board state using the DPLL solver.
+ * Finds one valid hint for the current board using the DPLL solver.
  */
 export function getLogicHint(currentGrid, initialGrid) {
   // First try solving the current grid directly
