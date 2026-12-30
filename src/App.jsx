@@ -4,7 +4,6 @@ import Sidebar, { NAV_ITEMS } from './components/Sidebar.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import PlaySudokuPage from './pages/PlaySudokuPage.jsx';
 import AiAgentPage from './pages/AiAgentPage.jsx';
-import PropositionalLogicPage from './pages/PropositionalLogicPage.jsx';
 import HowItWorksPage from './pages/HowItWorksPage.jsx';
 import AboutProjectPage from './pages/AboutProjectPage.jsx';
 import {
@@ -347,8 +346,6 @@ export default function App() {
                 onCellChange={handleCellChange}
               />
             )}
-
-            {activeTab === 'logic' && <PropositionalLogicPage />}
 
             {activeTab === 'how-it-works' && (
               <HowItWorksPage onOpenAgent={() => setActiveTab('agent')} />

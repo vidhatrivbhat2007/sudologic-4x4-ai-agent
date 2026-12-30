@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   Grid3X3,
   Cpu,
-  Binary,
   Workflow,
   Info,
   X,
@@ -13,7 +12,6 @@ export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'play', label: 'Play Sudoku', icon: Grid3X3 },
   { id: 'agent', label: 'AI Agent', icon: Cpu },
-  { id: 'logic', label: 'Propositional Logic', icon: Binary },
   { id: 'how-it-works', label: 'How It Works', icon: Workflow },
   { id: 'about', label: 'About Project', icon: Info },
 ];
