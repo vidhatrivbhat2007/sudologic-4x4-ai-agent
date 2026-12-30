@@ -313,14 +313,12 @@ export default function App() {
                 aiSolvedCells={aiSolvedCells}
                 hintInfo={hintInfo}
                 feedback={feedback}
-                lastSolverResult={lastSolverResult}
                 onSelectDifficulty={handleSelectDifficulty}
                 onSelectPredefined={loadPuzzleObject}
                 onNewRandomPuzzle={handleNewRandomPuzzle}
                 onCellChange={(r, c, val) => handleCellChange(r, c, val)}
                 onCheckAnswer={handleCheckAnswer}
                 onClearBoard={handleClearBoard}
-                onResetPuzzle={handleClearBoard}
                 onGetHint={handleGetHint}
                 onSolveWithAI={() =>
                   runSolver(grid, { fallbackToInitial: true })
